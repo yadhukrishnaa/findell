@@ -1,3 +1,6 @@
+Here is your complete updated **`index.html`**—paste this to replace the old code in `index.html` on GitHub and click **Commit changes**:
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1208,7 +1211,7 @@
         : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>';
     });
 
-    // FORM SUBMIT
+    // FORM SUBMIT -> REDIRECT TO HOME
     document.getElementById("authForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const username = usernameInput.value.trim();
@@ -1227,11 +1230,21 @@
       }
 
       localStorage.setItem("findell_user", username);
+      const savedProfile = JSON.parse(localStorage.getItem("findell_profile") || "null");
+      if (savedProfile) {
+        savedProfile.name = username;
+        localStorage.setItem("findell_profile", JSON.stringify(savedProfile));
+      }
+
       statusMsg.className = "status-msg success";
       statusMsg.textContent =
         authMode === "signup"
-          ? `Account created for ${username}! Next we will connect this to your dashboard and Supabase.`
-          : `Welcome back, ${username}! Login works — ready to connect to your next page.`;
+          ? `Account created for ${username}! Opening Findell...`
+          : `Welcome back, ${username}! Opening Findell...`;
+
+      setTimeout(() => {
+        window.location.href = "home.html";
+      }, 600);
     });
 
     // ACTIVE SIDE DOT ON SCROLL
@@ -1257,3 +1270,6 @@
   </script>
 </body>
 </html>
+```
+
+Once committed, open **`https://findell.vercel.app`**, test Login / Sign Up, and verify it opens **`home.html`**!
