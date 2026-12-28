@@ -1,1000 +1,2131 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Findell</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        :root {
-            --primary: #245c46;
-            --primary-light: #e8f1e9;
-            --background: #f7f8f5;
-            --white: #ffffff;
-            --text: #202822;
-            --muted: #718078;
-            --border: #e3e8e2;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background: var(--background);
-            color: var(--text);
-        }
-
-        button, input, select {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        /* SIDEBAR */
-
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 240px;
-            height: 100vh;
-            background: var(--white);
-            border-right: 1px solid var(--border);
-            padding: 30px 20px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 28px;
-            font-weight: bold;
-            margin-bottom: 50px;
-        }
-
-        .logo {
-            width: 40px;
-            height: 40px;
-            background: var(--primary);
-            color: white;
-            border-radius: 12px;
-            display: grid;
-            place-items: center;
-            font-size: 25px;
-        }
-
-        .menu-title {
-            font-size: 11px;
-            color: var(--muted);
-            margin: 0 12px 15px;
-            letter-spacing: 1.5px;
-        }
-
-        .nav-button,
-        .logout-button {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            padding: 14px 15px;
-            margin-bottom: 6px;
-            border: none;
-            border-radius: 9px;
-            background: transparent;
-            color: var(--muted);
-            text-align: left;
-        }
-
-        .nav-button span,
-        .logout-button span {
-            font-size: 22px;
-            width: 24px;
-        }
-
-        .nav-button:hover,
-        .nav-button.active {
-            background: var(--primary-light);
-            color: var(--primary);
-            font-weight: bold;
-        }
-
-        .logout-button {
-            margin-top: auto;
-            color: #9b5555;
-        }
-
-        .logout-button:hover {
-            background: #f8eaea;
-        }
-
-        /* MAIN AREA */
-
-        .main-layout {
-            margin-left: 240px;
-            min-height: 100vh;
-        }
-
-        .topbar {
-            background: var(--white);
-            border-bottom: 1px solid var(--border);
-            min-height: 100px;
-            padding: 20px 35px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-        }
-
-        .page-title {
-            font-size: 26px;
-            margin-bottom: 7px;
-        }
-
-        .page-subtitle {
-            font-size: 14px;
-            color: var(--muted);
-        }
-
-        .top-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        input,
-        select {
-            padding: 11px 13px;
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            background: white;
-            outline-color: var(--primary);
-        }
-
-        .primary-button {
-            padding: 12px 18px;
-            border: none;
-            border-radius: 9px;
-            background: var(--primary);
-            color: white;
-            font-weight: bold;
-        }
-
-        .primary-button:hover {
-            background: #194533;
-        }
-
-        .content {
-            max-width: 1250px;
-            margin: auto;
-            padding: 35px;
-        }
-
-        .preview-notice {
-            color: var(--muted);
-            font-size: 13px;
-            margin-bottom: 25px;
-        }
-
-        .section-title {
-            font-size: 21px;
-            margin-bottom: 20px;
-        }
-
-        /* ITEM CARDS */
-
-        .item-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-        }
-
-        .item-card {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            overflow: hidden;
-            transition: 0.2s;
-        }
-
-        .item-card:hover {
-            transform: translateY(-3px);
-            border-color: var(--primary);
-        }
-
-        .item-image {
-            height: 180px;
-            display: grid;
-            place-items: center;
-            background: #edf0e9;
-            font-size: 70px;
-        }
-
-        .item-card:nth-child(2n) .item-image {
-            background: #f0ebe3;
-        }
-
-        .item-card:nth-child(3n) .item-image {
-            background: #e8edf1;
-        }
-
-        .item-info {
-            padding: 20px;
-        }
-
-        .item-badge {
-            display: inline-block;
-            background: var(--primary-light);
-            color: var(--primary);
-            padding: 5px 9px;
-            border-radius: 5px;
-            font-size: 11px;
-            font-weight: bold;
-        }
-
-        .item-name {
-            margin: 16px 0 8px;
-            font-size: 18px;
-        }
-
-        .item-meta {
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .item-bottom {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 22px;
-        }
-
-        .details-button {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            padding: 9px 13px;
-            color: var(--primary);
-        }
-
-        .details-button:hover {
-            background: var(--primary-light);
-        }
-
-        /* PROFILE */
-
-        .profile-card {
-            background: white;
-            padding: 30px;
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            margin-bottom: 25px;
-        }
-
-        .profile-avatar {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background: var(--primary-light);
-            color: var(--primary);
-            font-size: 40px;
-            margin-bottom: 20px;
-        }
-
-        /* EMPTY STATE */
-
-        .empty-state {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 40px;
-            color: var(--muted);
-            text-align: center;
-        }
-
-        /* POPUP */
-
-        dialog {
-            border: none;
-            border-radius: 15px;
-            padding: 30px;
-            width: 90%;
-            max-width: 420px;
-            color: var(--text);
-        }
-
-        dialog::backdrop {
-            background: #00000070;
-        }
-
-        dialog h2 {
-            margin-bottom: 15px;
-        }
-
-        dialog p {
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        dialog button {
-            margin-top: 25px;
-        }
-
-        /* TABLET */
-
-        @media (max-width: 900px) {
-            .sidebar {
-                width: 180px;
-                padding: 25px 12px;
-            }
-
-            .main-layout {
-                margin-left: 180px;
-            }
-
-            .item-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .topbar,
-            .content {
-                padding: 25px;
-            }
-        }
-
-        /* MOBILE */
-
-        @media (max-width: 600px) {
-            .sidebar {
-                width: 65px;
-                padding: 20px 7px;
-            }
-
-            .main-layout {
-                margin-left: 65px;
-            }
-
-            .brand {
-                font-size: 0;
-            }
-
-            .logo {
-                width: 42px;
-            }
-
-            .menu-title,
-            .nav-button p,
-            .logout-button p {
-                display: none;
-            }
-
-            .nav-button,
-            .logout-button {
-                justify-content: center;
-                padding: 12px 8px;
-            }
-
-            .topbar {
-                flex-direction: column;
-                align-items: flex-start;
-                padding: 20px 15px;
-            }
-
-            .top-actions {
-                width: 100%;
-            }
-
-            .top-actions input {
-                width: 100%;
-            }
-
-            .content {
-                padding: 25px 15px;
-            }
-
-            .item-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Findell | Campus Marketplace &amp; Lost and Found</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --teal: #0d9488;
+      --bright-teal: #14b8a6;
+      --blue: #0284c7;
+      --dark: #0f2933;
+      --muted: #5f7a86;
+      --bg: #f2fbfb;
+      --surface: #ffffff;
+      --border: #dceceb;
+      --rose: #e11d48;
+      --gradient: linear-gradient(120deg, #0f766e, #14b8a6, #0284c7);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background:
+        radial-gradient(ellipse at 90% 5%, rgba(153, 246, 228, 0.45) 0%, transparent 36%),
+        radial-gradient(ellipse at 55% 95%, rgba(186, 230, 253, 0.45) 0%, transparent 34%),
+        var(--bg);
+      color: var(--dark);
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 252px;
+      height: 100vh;
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(165deg, #0b2229 0%, #0f3842 55%, #115e59 100%);
+      box-shadow: 10px 0 40px rgba(15, 41, 51, 0.14);
+      z-index: 20;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      padding: 0 10px;
+      margin-bottom: 46px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--gradient);
+      box-shadow: 0 8px 22px rgba(20, 184, 166, 0.35);
+      flex-shrink: 0;
+    }
+
+    .menu-label {
+      color: #8ab4bd;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin: 0 12px 14px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      border-radius: 13px;
+      background: transparent;
+      color: #c7e2e4;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      transform: translateX(4px);
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: linear-gradient(110deg, #14b8a6, #0284c7);
+      box-shadow: 0 8px 22px rgba(13, 148, 136, 0.35);
+    }
+
+    .nav-count {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .nav-btn.logout {
+      color: #fda4af;
+    }
+
+    .nav-btn.logout:hover {
+      background: rgba(225, 29, 72, 0.16);
+      color: #ffe4e6;
+    }
+
+    /* MAIN */
+    .main {
+      margin-left: 252px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      min-height: 90px;
+      padding: 18px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.92);
+    }
+
+    .page-heading h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--dark);
+    }
+
+    .page-heading p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-top: 3px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dark);
+      box-shadow: 0 4px 12px rgba(15, 41, 51, 0.04);
+    }
+
+    .user-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--bright-teal);
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      padding: 13px 22px;
+      border-radius: 13px;
+      background: var(--gradient);
+      background-size: 180%;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 8px 22px rgba(13, 148, 136, 0.28);
+      transition: 0.3s;
+    }
+
+    .primary-btn:hover {
+      background-position: right;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(13, 148, 136, 0.38);
+    }
+
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--dark);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .secondary-btn:hover {
+      background: #f4fbfb;
+      border-color: var(--teal);
+    }
+
+    .danger-btn {
+      border: 1px solid #fecdd3;
+      background: #fff1f2;
+      color: #be123c;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .danger-btn:hover {
+      background: #ffe4e6;
+    }
+
+    /* CONTENT */
+    .content {
+      padding: 28px 36px 56px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* HERO BANNER */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 200px;
+      padding: 34px 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(153, 246, 228, 0.35), transparent 36%),
+        linear-gradient(125deg, #0f766e 0%, #14b8a6 46%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 20px 50px rgba(13, 148, 136, 0.22);
+      animation: appear 0.35s ease;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 28px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 280px;
+      height: 280px;
+      right: -70px;
+      top: -150px;
+    }
+
+    .hero::after {
+      width: 210px;
+      height: 210px;
+      right: 120px;
+      bottom: -155px;
+    }
+
+    .hero-text {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      padding: 6px 13px;
+      margin-bottom: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    .hero h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 3.4vw, 38px);
+      line-height: 1.15;
+      max-width: 600px;
+    }
+
+    .hero p {
+      margin-top: 10px;
+      color: #e0f2fe;
+      font-size: 14.5px;
+      line-height: 1.65;
+      max-width: 540px;
+    }
+
+    .hero-art {
+      position: relative;
+      z-index: 1;
+      width: 124px;
+      height: 124px;
+      display: grid;
+      place-items: center;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 40px rgba(15, 41, 51, 0.18);
+      flex-shrink: 0;
+      animation: floating 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floating {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-10px) rotate(-1deg); }
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* SEARCH & CATEGORY PILLS */
+    .controls-wrap {
+      margin: 26px 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 17px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 19px;
+      height: 19px;
+      stroke: var(--muted);
+      fill: none;
+      stroke-width: 2;
+    }
+
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 13px 15px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12);
+      background: #ffffff;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 14px 16px 14px 46px;
+      box-shadow: 0 6px 20px rgba(15, 41, 51, 0.04);
+    }
+
+    .category-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .pill:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .pill.active {
+      background: var(--gradient);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.24);
+    }
+
+    /* SECTION HEADER */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .section-header h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--dark);
+    }
+
+    .section-header span {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* GRID & CARDS */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 22px;
+    }
+
+    .card {
+      overflow: hidden;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #ffffff;
+      box-shadow: 0 12px 30px rgba(15, 41, 51, 0.06);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: 0.25s;
+      animation: appear 0.35s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: #b5e0dc;
+      box-shadow: 0 20px 44px rgba(13, 148, 136, 0.14);
+    }
+
+    .card-image {
+      height: 175px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      color: #0f766e;
+      background: linear-gradient(135deg, #ccfbf1, #dbeafe);
+    }
+
+    .card:nth-child(3n + 2) .card-image {
+      color: #0369a1;
+      background: linear-gradient(135deg, #e0f2fe, #ccfbf1);
+    }
+
+    .card:nth-child(3n) .card-image {
+      color: #115e59;
+      background: linear-gradient(135deg, #d1fae5, #e0e7ff);
+    }
+
+    .card-image::after {
+      content: "";
+      width: 140px;
+      height: 140px;
+      position: absolute;
+      right: -50px;
+      bottom: -85px;
+      border: 22px solid rgba(255, 255, 255, 0.45);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .card-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #e6f7f5;
+      color: #0f766e;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge.lost {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+
+    .badge.found {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .card-date {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .card-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--dark);
+      overflow-wrap: anywhere;
+    }
+
+    .card-description {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      min-height: 40px;
+    }
+
+    .card-location-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .location {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 13px;
+      border-top: 1px solid #ebf5f4;
+    }
+
+    .price {
+      color: #0f766e;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .chat-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid #bce6e2;
+      background: #f0fdfa;
+      color: #0f766e;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chat-pill-btn:hover {
+      background: var(--gradient);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    /* MESSAGES / CHAT VIEW */
+    .chat-shell {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      height: calc(100vh - 165px);
+      min-height: 500px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #ffffff;
+      box-shadow: 0 18px 46px rgba(15, 41, 51, 0.08);
+      animation: appear 0.35s ease;
+    }
+
+    .chat-list-pane {
+      border-right: 1px solid var(--border);
+      background: #f8fdfd;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .chat-list-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--dark);
+    }
+
+    .chat-thread-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid #ebf5f4;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-thread-item:hover {
+      background: #eefaf8;
+    }
+
+    .chat-thread-item.active {
+      background: #e6f7f5;
+      border-left: 4px solid var(--teal);
+    }
+
+    .chat-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--gradient);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .chat-thread-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .chat-thread-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chat-thread-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-thread-item-title {
+      font-size: 12px;
+      color: var(--teal);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .chat-thread-preview {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 3px;
+    }
+
+    .chat-window {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .chat-window-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .chat-peer-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-back-btn {
+      display: none;
+      border: 1px solid var(--border);
+      background: #f4fbfb;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(204, 251, 241, 0.25), transparent 40%),
+        #fbfefe;
+    }
+
+    .msg-bubble {
+      max-width: 72%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    .msg-bubble.me {
+      align-self: flex-end;
+      background: var(--gradient);
+      color: #ffffff;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.2);
+    }
+
+    .msg-bubble.them {
+      align-self: flex-start;
+      background: #eef6f6;
+      color: var(--dark);
+      border-bottom-left-radius: 5px;
+    }
+
+    .msg-time {
+      display: block;
+      font-size: 10.5px;
+      opacity: 0.72;
+      margin-top: 5px;
+      text-align: right;
+    }
+
+    .chat-input-bar {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      background: #ffffff;
+    }
+
+    .chat-input-bar input {
+      flex: 1;
+      padding: 13px 16px;
+    }
+
+    /* POLISHED EMPTY STATE */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 58px 24px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px dashed #9fd8d3;
+      border-radius: 26px;
+      box-shadow: 0 14px 36px rgba(15, 41, 51, 0.04);
+      animation: appear 0.35s ease;
+    }
+
+    .empty-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ccfbf1, #e0f2fe);
+      color: #0f766e;
+      display: grid;
+      place-items: center;
+    }
+
+    .empty-state h4 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      color: var(--dark);
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 420px;
+      margin: 0 auto 22px;
+      line-height: 1.6;
+    }
+
+    /* PROFILE */
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .profile-card {
+      padding: 32px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #ffffff;
+      border-radius: 26px;
+      box-shadow: 0 16px 40px rgba(15, 41, 51, 0.07);
+      animation: appear 0.35s ease;
+    }
+
+    .avatar {
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+      border-radius: 22px;
+      background: var(--gradient);
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .profile-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+    }
+
+    .profile-card > p {
+      color: var(--muted);
+      margin-top: 4px;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+    }
+
+    .profile-info {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14.5px;
+      font-weight: 500;
+    }
+
+    .profile-info small {
+      display: block;
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-bottom: 4px;
+    }
+
+    .my-listings-box {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #ffffff;
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: 0 16px 40px rgba(15, 41, 51, 0.05);
+    }
+
+    /* UPLOAD DROPZONE */
+    .upload-box {
+      border: 1.5px dashed #9fd8d3;
+      border-radius: 14px;
+      background: #f6fdfd;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      display: block;
+    }
+
+    .upload-box:hover {
+      border-color: var(--teal);
+      background: #eefaf9;
+    }
+
+    .upload-box input[type="file"] {
+      display: none;
+    }
+
+    .upload-label-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .upload-label-content strong {
+      color: var(--teal);
+    }
+
+    .preview-wrap {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .upload-preview {
+      width: 100%;
+      max-height: 175px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .remove-photo-btn {
+      margin-top: 8px;
+      border: none;
+      background: none;
+      color: var(--rose);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 41, 51, 0.48);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      border-radius: 26px;
+      background: #ffffff;
+      box-shadow: 0 28px 90px rgba(15, 41, 51, 0.28);
+      animation: appear 0.25s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .modal-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+    }
+
+    .close-btn {
+      border: 1px solid var(--border);
+      background: #f4fbfb;
+      color: var(--dark);
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 7px;
+      color: #365965;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+    }
+
+    .form-group textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    .modal .primary-btn {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .preview-image {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      background: #eef9f8;
+    }
+
+    .detail-description {
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 8px 0;
+      font-size: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .modal-actions .primary-btn {
+      margin-top: 0;
+      flex: 1;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 14px 20px;
+      border-radius: 13px;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 500;
+      background: linear-gradient(120deg, #0f766e, #0284c7);
+      box-shadow: 0 12px 30px rgba(15, 41, 51, 0.25);
+      display: none;
+      z-index: 60;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .profile-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .chat-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .chat-shell.thread-open .chat-list-pane {
+        display: none;
+      }
+
+      .chat-shell:not(.thread-open) .chat-window {
+        display: none;
+      }
+
+      .chat-back-btn {
+        display: grid;
+      }
+    }
+
+    @media (max-width: 850px) {
+      .sidebar {
+        width: 76px;
+        padding: 24px 10px;
+      }
+
+      .logo {
+        padding: 0;
+        justify-content: center;
+        margin-bottom: 42px;
+      }
+
+      .logo-text,
+      .nav-btn span,
+      .menu-label,
+      .user-chip {
+        display: none;
+      }
+
+      .nav-btn {
+        justify-content: center;
+        padding: 14px;
+      }
+
+      .main {
+        margin-left: 76px;
+      }
+
+      .topbar,
+      .content {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .sidebar {
+        width: 62px;
+        padding: 20px 8px;
+      }
+
+      .main {
+        margin-left: 62px;
+      }
+
+      .topbar {
+        padding: 15px 14px;
+      }
+
+      .content {
+        padding: 18px 14px 40px;
+      }
+
+      .page-heading h1 {
+        font-size: 22px;
+      }
+
+      .page-heading p {
+        display: none;
+      }
+
+      .primary-btn {
+        padding: 11px 14px;
+        font-size: 12.5px;
+      }
+
+      .hero {
+        padding: 24px;
+        min-height: 170px;
+      }
+
+      .hero-art {
+        display: none;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
-
 <body>
 
-    <!-- SIDEBAR -->
-
-    <aside class="sidebar">
-
-        <div class="brand">
-            <span class="logo">f.</span>
-            <span>findell</span>
-        </div>
-
-        <div class="menu-title">WORKSPACE</div>
-
-        <button class="nav-button active" data-page="marketplace">
-            <span>▤</span>
-            <p>Marketplace</p>
-        </button>
-
-        <button class="nav-button" data-page="found">
-            <span>◇</span>
-            <p>Found</p>
-        </button>
-
-        <button class="nav-button" data-page="lost">
-            <span>⌕</span>
-            <p>Lost</p>
-        </button>
-
-        <button class="nav-button" data-page="profile">
-            <span>○</span>
-            <p>Profile</p>
-        </button>
-
-        <button class="logout-button" id="logoutButton">
-            <span>↪</span>
-            <p>Logout</p>
-        </button>
-
-    </aside>
-
-
-    <!-- MAIN LAYOUT -->
-
-    <div class="main-layout">
-
-        <!-- DYNAMIC TOP BAR -->
-
-        <header class="topbar">
-
-            <div>
-                <h1 class="page-title" id="pageTitle"></h1>
-                <p class="page-subtitle" id="pageSubtitle"></p>
-            </div>
-
-            <div class="top-actions" id="topActions"></div>
-
-        </header>
-
-        <!-- DYNAMIC CONTENT -->
-
-        <main class="content" id="pageContent"></main>
-
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+      </div>
+      <span class="logo-text">FINDELL</span>
     </div>
 
+    <div class="menu-label">EXPLORE</div>
 
-    <!-- POPUP -->
+    <button class="nav-btn active" data-page="marketplace" onclick="changePage('marketplace')">
+      <svg viewBox="0 0 24 24">
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+        <path d="M3 6h18" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </svg>
+      <span>Marketplace</span>
+    </button>
 
-    <dialog id="popup">
+    <button class="nav-btn" data-page="found" onclick="changePage('found')">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m21 21-4.35-4.35" />
+        <path d="m8.5 11 2 2 3.5-3.5" />
+      </svg>
+      <span>Items Found</span>
+    </button>
 
-        <h2 id="popupTitle"></h2>
+    <button class="nav-btn" data-page="lost" onclick="changePage('lost')">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v5" />
+        <path d="M12 16h.01" />
+      </svg>
+      <span>Lost Items</span>
+    </button>
 
-        <p id="popupDescription"></p>
+    <button class="nav-btn" data-page="messages" onclick="changePage('messages')">
+      <svg viewBox="0 0 24 24">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+      <span>Messages</span>
+      <span class="nav-count" id="chatCountBadge" style="display:none;">0</span>
+    </button>
 
-        <button class="primary-button" id="closePopup">
-            Close
+    <button class="nav-btn" data-page="profile" onclick="changePage('profile')">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" />
+      </svg>
+      <span>Profile</span>
+    </button>
+
+    <div class="sidebar-bottom">
+      <button class="nav-btn logout" onclick="logout()">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="main">
+    <header class="topbar">
+      <div class="page-heading">
+        <h1 id="pageTitle">Marketplace</h1>
+        <p id="pageSubtitle">Discover affordable second-hand items across your campus.</p>
+      </div>
+
+      <div class="top-actions">
+        <div class="user-chip">
+          <span class="user-dot"></span>
+          <span id="userChip">Student</span>
+        </div>
+        <button class="primary-btn" id="actionBtn" onclick="openForm()">+ Sell an item</button>
+      </div>
+    </header>
+
+    <div class="content" id="content"></div>
+  </main>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add item</h2>
+        <button class="close-btn" onclick="closeModal()" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
         </button>
+      </div>
+      <div id="modalContent"></div>
+    </div>
+  </div>
 
-    </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script>
+    const loggedUser = localStorage.getItem("findell_user") || "Student";
+    document.getElementById("userChip").textContent = loggedUser;
 
-    <script>
+    function getCategoryIcon(category, size = 44) {
+      const icons = {
+        Electronics: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+        Clothes: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>`,
+        Books: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+        Equipment: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>`,
+        Automobiles: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>`,
+        Accessories: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/></svg>`,
+        Others: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`
+      };
+      return icons[category] || icons.Others;
+    }
 
-        /* PAGE CONFIGURATION */
+    const chatSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
 
-        const pages = {
+    const categories = [
+      "All categories",
+      "Electronics",
+      "Clothes",
+      "Books",
+      "Equipment",
+      "Automobiles",
+      "Accessories",
+      "Others"
+    ];
 
-            marketplace: {
-                title: "Marketplace",
-                subtitle: "Buy and sell within your college community",
-                button: "+ Sell Item",
-                search: "Search products...",
-                section: "Available Products"
-            },
+    const pageInfo = {
+      marketplace: {
+        title: "Marketplace",
+        subtitle: "Discover affordable second-hand items across your campus.",
+        hero: "Good things deserve a second life.",
+        description: "Buy, sell, and discover useful second-hand items within your college community.",
+        tag: "CAMPUS MARKETPLACE",
+        heroIcon: `<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+        action: "+ Sell an item",
+        section: "Explore listings",
+        emptyTitle: "No marketplace listings yet",
+        emptyDesc: "Be the first student to list books, electronics, clothes, or campus essentials for sale."
+      },
+      found: {
+        title: "Items Found",
+        subtitle: "Help misplaced belongings find their way back.",
+        hero: "Found something? Help return it.",
+        description: "Publish details and photos of items found on campus so owners can identify them quickly.",
+        tag: "LOST & FOUND",
+        heroIcon: `<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/><path d="m8.5 11 2 2 3.5-3.5"/></svg>`,
+        action: "+ Report item found",
+        section: "Recently found",
+        emptyTitle: "No items found posted yet",
+        emptyDesc: "If you picked up a misplaced item on campus, post its details and photo here."
+      },
+      lost: {
+        title: "Lost Items",
+        subtitle: "Centralized reports so your campus can help you look.",
+        hero: "Lost something? Let campus help.",
+        description: "Report missing belongings with date, location, and images instead of scattered notices.",
+        tag: "LOST & FOUND",
+        heroIcon: `<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+        action: "+ Report lost item",
+        section: "Recently reported",
+        emptyTitle: "No lost reports yet",
+        emptyDesc: "Misplaced something on campus? Publish a report so other students can watch out for it."
+      },
+      messages: {
+        title: "Messages",
+        subtitle: "Chat directly with sellers, finders, and item owners.",
+        action: "Browse listings"
+      },
+      profile: {
+        title: "My Profile",
+        subtitle: "Manage your student account and posted listings.",
+        action: "Edit profile"
+      }
+    };
 
-            found: {
-                title: "Found Items",
-                subtitle: "Help belongings reach their owners",
-                button: "+ Report Found",
-                search: "Search found items...",
-                section: "Found Item Listings"
-            },
+    let currentPage = "marketplace";
+    let activeCategory = "All categories";
+    let items = JSON.parse(localStorage.getItem("findell_items_v3")) || [];
+    let chats = JSON.parse(localStorage.getItem("findell_chats_v1")) || [];
+    let activeChatId = null;
 
-            lost: {
-                title: "Lost Items",
-                subtitle: "Let's find what you're looking for",
-                button: "+ Report Lost",
-                search: "Search lost items...",
-                section: "Lost Item Listings"
-            },
+    let profile = JSON.parse(localStorage.getItem("findell_profile")) || {
+      name: loggedUser,
+      email: "Not connected",
+      department: "Not specified"
+    };
 
-            profile: {
-                title: "My Profile",
-                subtitle: "Manage your account and listings",
-                button: "Edit Profile"
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[char]));
+    }
+
+    function updateChatBadge() {
+      const badge = document.getElementById("chatCountBadge");
+      if (chats.length > 0) {
+        badge.textContent = chats.length;
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+    }
+
+    function changePage(page) {
+      currentPage = page;
+      activeCategory = "All categories";
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.page === page);
+      });
+
+      document.getElementById("pageTitle").textContent = pageInfo[page].title;
+      document.getElementById("pageSubtitle").textContent = pageInfo[page].subtitle;
+      const actionBtn = document.getElementById("actionBtn");
+      actionBtn.textContent = pageInfo[page].action;
+
+      if (page === "profile") {
+        actionBtn.onclick = editProfile;
+      } else if (page === "messages") {
+        actionBtn.onclick = () => changePage("marketplace");
+      } else {
+        actionBtn.onclick = openForm;
+      }
+
+      renderPage();
+    }
+
+    function renderPage() {
+      const content = document.getElementById("content");
+      if (currentPage === "profile") {
+        renderProfile();
+        return;
+      }
+      if (currentPage === "messages") {
+        renderMessages();
+        return;
+      }
+
+      const info = pageInfo[currentPage];
+      content.innerHTML = `
+        <section class="hero">
+          <div class="hero-text">
+            <span class="hero-tag">${info.tag}</span>
+            <h2>${info.hero}</h2>
+            <p>${info.description}</p>
+          </div>
+          <div class="hero-art">${info.heroIcon}</div>
+        </section>
+
+        <div class="controls-wrap">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            <input id="searchInput" type="search" placeholder="Search by item name, location, or description..." oninput="filterItems()" />
+          </div>
+
+          <div class="category-pills" id="categoryPills">
+            ${categories.map((cat) => `
+              <button type="button" class="pill ${cat === activeCategory ? "active" : ""}" onclick="selectCategory('${cat}')">${cat}</button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h3>${info.section}</h3>
+          <span id="itemCount"></span>
+        </div>
+
+        <div class="grid" id="itemGrid"></div>
+      `;
+
+      filterItems();
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll("#categoryPills .pill").forEach((pill) => {
+        pill.classList.toggle("active", pill.textContent === cat);
+      });
+      filterItems();
+    }
+
+    function filterItems() {
+      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filtered = items.filter((item) => {
+        const searchable = [item.title, item.description, item.category, item.location].join(" ").toLowerCase();
+        return (
+          item.page === currentPage &&
+          searchable.includes(query) &&
+          (activeCategory === "All categories" || item.category === activeCategory)
+        );
+      });
+
+      renderItems(filtered, query);
+    }
+
+    function renderItems(list, query = "") {
+      const grid = document.getElementById("itemGrid");
+      document.getElementById("itemCount").textContent = `${list.length} ${list.length === 1 ? "item" : "items"}`;
+
+      if (!list.length) {
+        const info = pageInfo[currentPage];
+        const hasFilters = Boolean(query) || activeCategory !== "All categories";
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">${info.heroIcon.replace(/stroke="#ffffff"/g, 'stroke="#0f766e"').replace(/width="54" height="54"/g, 'width="30" height="30"')}</div>
+            <h4>${hasFilters ? "No matching listings" : info.emptyTitle}</h4>
+            <p>${hasFilters ? "Try clearing your search or choosing another category." : info.emptyDesc}</p>
+            ${
+              hasFilters
+                ? `<button type="button" class="secondary-btn" onclick="resetFilters()">Reset filters</button>`
+                : `<button type="button" class="primary-btn" onclick="openForm()">${info.action}</button>`
             }
+          </div>
+        `;
+        return;
+      }
 
+      grid.innerHTML = list.map((item) => createCardHTML(item)).join("");
+    }
+
+    function createCardHTML(item) {
+      const badgeClass = item.page === "lost" ? "badge lost" : item.page === "found" ? "badge found" : "badge";
+      const statusLabel = item.page === "marketplace"
+        ? "₹" + Number(item.price || 0).toLocaleString("en-IN")
+        : item.page === "found"
+        ? "Item Found"
+        : "Lost";
+
+      return `
+        <article class="card" tabindex="0" onclick="showItem('${escapeHTML(item.id)}')" onkeydown="if(event.key==='Enter') showItem('${escapeHTML(item.id)}')">
+          <div class="card-image">
+            ${item.image ? `<img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}">` : getCategoryIcon(item.category, 48)}
+          </div>
+          <div class="card-body">
+            <div class="card-meta-row">
+              <span class="${badgeClass}">${escapeHTML(item.category)}</span>
+              <span class="card-date">${escapeHTML(item.date || "")}</span>
+            </div>
+            <div class="card-title">${escapeHTML(item.title)}</div>
+            <div class="card-description">${escapeHTML(item.description)}</div>
+            <div class="card-location-row">
+              <span class="location">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                ${escapeHTML(item.location)}
+              </span>
+              <span>By ${escapeHTML(item.owner || "Student")}</span>
+            </div>
+            <div class="card-footer">
+              <span class="price">${statusLabel}</span>
+              <button type="button" class="chat-pill-btn" onclick="event.stopPropagation(); startChatForItem('${escapeHTML(item.id)}')">
+                ${chatSvg}
+                <span>Chat</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      selectCategory("All categories");
+    }
+
+    /* DIRECT CHAT FROM ANY PRODUCT / FOUND / LOST ITEM */
+    function startChatForItem(itemId) {
+      const item = items.find((entry) => String(entry.id) === String(itemId));
+      if (!item) return;
+
+      closeModal();
+
+      const peerName = item.owner || "Student";
+      let thread = chats.find((c) => String(c.itemId) === String(item.id));
+
+      if (!thread) {
+        const starterText =
+          item.page === "marketplace"
+            ? `Hi ${peerName}, is "${item.title}" still available?`
+            : item.page === "found"
+            ? `Hi ${peerName}, I think "${item.title}" might belong to me.`
+            : `Hi ${peerName}, I saw your lost report for "${item.title}".`;
+
+        thread = {
+          id: "chat-" + item.id,
+          itemId: item.id,
+          itemTitle: item.title,
+          itemPage: item.page,
+          peerName,
+          messages: [
+            {
+              sender: "system",
+              text: `Started chat about "${item.title}" (${item.location}).`,
+              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            }
+          ],
+          draftText: starterText
         };
+        chats.unshift(thread);
+        localStorage.setItem("findell_chats_v1", JSON.stringify(chats));
+        updateChatBadge();
+      }
 
+      activeChatId = thread.id;
+      changePage("messages");
 
-        /* SAMPLE ITEMS */
+      // Pre-fill suggested starter message for quick 1-click send
+      const chatInput = document.getElementById("chatMessageInput");
+      if (chatInput && thread.draftText && thread.messages.length === 1) {
+        chatInput.value = thread.draftText;
+        chatInput.focus();
+      }
+    }
 
-        const items = [
+    function renderMessages() {
+      const content = document.getElementById("content");
 
-            {
-                type: "marketplace",
-                name: "Engineering Books",
-                icon: "📚",
-                category: "Books",
-                location: "Campus",
-                price: "₹450",
-                description: "Sample second-hand engineering books."
-            },
+      if (!chats.length) {
+        content.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h4>No conversations yet</h4>
+            <p>Click the <strong>Chat</strong> button on any Marketplace product, Item Found, or Lost Item to message the user directly.</p>
+            <button type="button" class="primary-btn" onclick="changePage('marketplace')">Explore Listings</button>
+          </div>
+        `;
+        return;
+      }
 
-            {
-                type: "marketplace",
-                name: "Wireless Headphones",
-                icon: "🎧",
-                category: "Electronics",
-                location: "Campus",
-                price: "₹900",
-                description: "Sample marketplace product."
-            },
+      if (!activeChatId || !chats.some((c) => c.id === activeChatId)) {
+        activeChatId = chats[0].id;
+      }
 
-            {
-                type: "marketplace",
-                name: "Drawing Equipment",
-                icon: "📐",
-                category: "Equipment",
-                location: "Campus",
-                price: "₹300",
-                description: "Sample educational equipment."
-            },
+      const activeThread = chats.find((c) => c.id === activeChatId);
 
-            {
-                type: "marketplace",
-                name: "Denim Jacket",
-                icon: "🧥",
-                category: "Clothes",
-                location: "Campus",
-                price: "₹600",
-                description: "Sample clothing listing."
-            },
-
-            {
-                type: "found",
-                name: "Keychain",
-                icon: "🔑",
-                category: "Personal Items",
-                location: "Main Block",
-                price: "",
-                description: "Sample found-item listing."
-            },
-
-            {
-                type: "found",
-                name: "Water Bottle",
-                icon: "💧",
-                category: "Accessories",
-                location: "Workshop",
-                price: "",
-                description: "Sample found-item listing."
-            },
-
-            {
-                type: "lost",
-                name: "Black Backpack",
-                icon: "🎒",
-                category: "Accessories",
-                location: "Library",
-                price: "",
-                description: "Sample lost-item listing."
-            },
-
-            {
-                type: "lost",
-                name: "Blue Notebook",
-                icon: "📓",
-                category: "Stationery",
-                location: "Classroom",
-                price: "",
-                description: "Sample lost-item listing."
-            }
-
-        ];
-
-
-        /* ELEMENT REFERENCES */
-
-        const pageTitle =
-            document.getElementById("pageTitle");
-
-        const pageSubtitle =
-            document.getElementById("pageSubtitle");
-
-        const topActions =
-            document.getElementById("topActions");
-
-        const pageContent =
-            document.getElementById("pageContent");
-
-        const popup =
-            document.getElementById("popup");
-
-        let currentPage = "marketplace";
-
-
-        /* POPUP FUNCTION */
-
-        function showPopup(title, description) {
-
-            document.getElementById("popupTitle").textContent =
-                title;
-
-            document.getElementById("popupDescription").textContent =
-                description;
-
-            popup.showModal();
-
-        }
-
-
-        /* GENERATE ITEM CARDS */
-
-        function generateCards(list) {
-
-            if (list.length === 0) {
-                return `
-                    <div class="empty-state">
-                        No matching items found.
+      content.innerHTML = `
+        <div class="chat-shell ${activeChatId ? "thread-open" : ""}" id="chatShell">
+          <aside class="chat-list-pane">
+            <div class="chat-list-header">Conversations (${chats.length})</div>
+            ${chats.map((thread) => {
+              const lastMsg = thread.messages[thread.messages.length - 1];
+              return `
+                <div class="chat-thread-item ${thread.id === activeChatId ? "active" : ""}" onclick="selectChat('${escapeHTML(thread.id)}')">
+                  <div class="chat-avatar">${escapeHTML(thread.peerName.charAt(0).toUpperCase())}</div>
+                  <div class="chat-thread-meta">
+                    <div class="chat-thread-top">
+                      <span class="chat-thread-name">${escapeHTML(thread.peerName)}</span>
                     </div>
-                `;
-            }
-
-            return `
-                <div class="item-grid">
-
-                    ${list.map(item => `
-
-                        <article class="item-card">
-
-                            <div class="item-image">
-                                ${item.icon}
-                            </div>
-
-                            <div class="item-info">
-
-                                <span class="item-badge">
-                                    ${item.type.toUpperCase()}
-                                </span>
-
-                                <h3 class="item-name">
-                                    ${item.name}
-                                </h3>
-
-                                <p class="item-meta">
-                                    ${item.category} · ${item.location}
-                                </p>
-
-                                <div class="item-bottom">
-
-                                    <strong>${item.price}</strong>
-
-                                    <button
-                                        class="details-button"
-                                        data-item="${item.name}">
-                                        View Details
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        </article>
-
-                    `).join("")}
-
+                    <div class="chat-thread-item-title">${escapeHTML(thread.itemTitle)}</div>
+                    <div class="chat-thread-preview">${escapeHTML(lastMsg ? lastMsg.text : "")}</div>
+                  </div>
                 </div>
-            `;
+              `;
+            }).join("")}
+          </aside>
+
+          <section class="chat-window">
+            <div class="chat-window-header">
+              <div class="chat-peer-info">
+                <button type="button" class="chat-back-btn" onclick="document.getElementById('chatShell').classList.remove('thread-open')" aria-label="Back to chats">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="chat-avatar">${escapeHTML(activeThread.peerName.charAt(0).toUpperCase())}</div>
+                <div>
+                  <div style="font-weight:700;font-size:15px;">${escapeHTML(activeThread.peerName)}</div>
+                  <div style="font-size:12.5px;color:var(--teal);font-weight:600;">About: ${escapeHTML(activeThread.itemTitle)}</div>
+                </div>
+              </div>
+              <button type="button" class="secondary-btn" style="padding:8px 13px;font-size:12.5px;" onclick="showItem('${escapeHTML(activeThread.itemId)}')">View Item</button>
+            </div>
+
+            <div class="chat-messages" id="chatMessagesBox">
+              ${activeThread.messages.map((m) => `
+                <div class="msg-bubble ${m.sender === "me" ? "me" : "them"}">
+                  ${escapeHTML(m.text)}
+                  <span class="msg-time">${escapeHTML(m.time)}</span>
+                </div>
+              `).join("")}
+            </div>
+
+            <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
+              <input id="chatMessageInput" type="text" placeholder="Type your message to ${escapeHTML(activeThread.peerName)}..." autocomplete="off" required />
+              <button type="submit" class="primary-btn">
+                <span>Send</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </form>
+          </section>
+        </div>
+      `;
+
+      const box = document.getElementById("chatMessagesBox");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function selectChat(threadId) {
+      activeChatId = threadId;
+      renderMessages();
+    }
+
+    function sendChatMessage(event) {
+      event.preventDefault();
+      const input = document.getElementById("chatMessageInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const thread = chats.find((c) => c.id === activeChatId);
+      if (!thread) return;
+
+      thread.messages.push({
+        sender: "me",
+        text,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+      thread.draftText = "";
+
+      localStorage.setItem("findell_chats_v1", JSON.stringify(chats));
+      renderMessages();
+      document.getElementById("chatMessageInput").focus();
+    }
+
+    function openForm() {
+      if (currentPage === "profile") {
+        editProfile();
+        return;
+      }
+
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("modalTitle").textContent =
+        currentPage === "marketplace"
+          ? "Sell an item"
+          : currentPage === "found"
+          ? "Report item found"
+          : "Report lost item";
+
+      document.getElementById("modalContent").innerHTML = `
+        <form id="itemForm">
+          <div class="form-group">
+            <label>Item name</label>
+            <input name="title" placeholder="e.g. Scientific Calculator" maxlength="100" required />
+          </div>
+
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category" required>
+              ${categories.slice(1).map((cat) => `<option value="${cat}">${cat}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" placeholder="Add useful details like color, brand, or condition..." maxlength="500" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Campus location</label>
+            <input name="location" placeholder="e.g. Central Library - 2nd Floor" maxlength="100" required />
+          </div>
+
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" name="date" value="${today}" required />
+          </div>
+
+          ${
+            currentPage === "marketplace"
+              ? `<div class="form-group">
+                  <label>Price (₹)</label>
+                  <input type="number" name="price" min="0" placeholder="Enter selling price" required />
+                </div>`
+              : ""
+          }
+
+          <div class="form-group">
+            <label>Item photo (optional)</label>
+            <label class="upload-box" for="imageFileInput">
+              <input type="file" name="image" id="imageFileInput" accept="image/*" />
+              <div class="upload-label-content">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span><strong>Click to upload</strong> a photo from your device</span>
+              </div>
+            </label>
+            <div class="preview-wrap" id="previewWrap">
+              <img id="uploadPreview" class="upload-preview" alt="Selected item preview" />
+              <button type="button" class="remove-photo-btn" id="removePhotoBtn">Remove photo</button>
+            </div>
+          </div>
+
+          <button class="primary-btn" type="submit">Publish listing</button>
+        </form>
+      `;
+
+      const fileInput = document.getElementById("imageFileInput");
+      const previewWrap = document.getElementById("previewWrap");
+      const previewImg = document.getElementById("uploadPreview");
+
+      fileInput.addEventListener("change", async () => {
+        if (fileInput.files[0]) {
+          previewImg.src = await compressImage(fileInput.files[0]);
+          previewWrap.style.display = "block";
+        }
+      });
+
+      document.getElementById("removePhotoBtn").addEventListener("click", () => {
+        fileInput.value = "";
+        previewImg.src = "";
+        previewWrap.style.display = "none";
+      });
+
+      document.getElementById("itemForm").onsubmit = saveItem;
+      openModal();
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const maxDim = 800;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function saveItem(event) {
+      event.preventDefault();
+      const form = event.target;
+      const data = new FormData(form);
+      let image = "";
+
+      const file = form.elements.image.files[0];
+      if (file) {
+        image = await compressImage(file);
+      }
+
+      const item = {
+        id: Date.now(),
+        page: currentPage,
+        title: data.get("title").trim(),
+        category: data.get("category"),
+        description: data.get("description").trim(),
+        location: data.get("location").trim(),
+        date: data.get("date"),
+        price: Number(data.get("price") || 0),
+        owner: profile.name,
+        image
+      };
+
+      items.unshift(item);
+
+      try {
+        localStorage.setItem("findell_items_v3", JSON.stringify(items));
+      } catch (err) {
+        items.shift();
+        showToast("Browser storage is full. Connect Supabase next for cloud photo storage.");
+        return;
+      }
+
+      closeModal();
+      renderPage();
+      showToast("Listing published!");
+    }
+
+    function showItem(id) {
+      const item = items.find((entry) => String(entry.id) === String(id));
+      if (!item) {
+        showToast("This listing is no longer available.");
+        return;
+      }
+
+      document.getElementById("modalTitle").textContent = item.title;
+      document.getElementById("modalContent").innerHTML = `
+        ${
+          item.image
+            ? `<img class="preview-image" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}">`
+            : `<div class="card-image" style="border-radius:16px;margin-bottom:18px">${getCategoryIcon(item.category, 56)}</div>`
         }
 
-
-        /* LOAD PAGE */
-
-        function loadPage(page) {
-
-            currentPage = page;
-
-            const config = pages[page];
-
-            pageTitle.textContent = config.title;
-
-            pageSubtitle.textContent = config.subtitle;
-
-
-            /* UPDATE ACTIVE SIDEBAR TAB */
-
-            document.querySelectorAll(".nav-button")
-                .forEach(button => {
-
-                    button.classList.toggle(
-                        "active",
-                        button.dataset.page === page
-                    );
-
-                });
-
-
-            /* PROFILE PAGE */
-
-            if (page === "profile") {
-
-                topActions.innerHTML = `
-
-                    <button class="primary-button"
-                            id="actionButton">
-
-                        ${config.button}
-
-                    </button>
-                `;
-
-                pageContent.innerHTML = `
-
-                    <p class="preview-notice">
-                        Sample account — not connected.
-                    </p>
-
-                    <div class="profile-card">
-
-                        <div class="profile-avatar">○</div>
-
-                        <h2>Student Account</h2>
-
-                        <p class="item-meta">
-                            College email · Not connected
-                        </p>
-
-                    </div>
-
-                    <h2 class="section-title">My Listings</h2>
-
-                    <div class="empty-state">
-                        Your personal listings will appear here.
-                    </div>
-                `;
-
-            }
-
-            /* MARKETPLACE / FOUND / LOST */
-
-            else {
-
-                const pageItems =
-                    items.filter(item => item.type === page);
-
-                const categories = [
-
-                    ...new Set(
-
-                        pageItems.map(item => item.category)
-
-                    )
-
-                ];
-
-                topActions.innerHTML = `
-
-                    <input
-                        type="search"
-                        id="searchInput"
-                        placeholder="${config.search}">
-
-                    <select id="categoryFilter">
-
-                        <option value="">All Categories</option>
-
-                        ${categories.map(category => `
-
-                            <option value="${category}">
-                                ${category}
-                            </option>
-
-                        `).join("")}
-
-                    </select>
-
-                    <button class="primary-button"
-                            id="actionButton">
-
-                        ${config.button}
-
-                    </button>
-                `;
-
-                pageContent.innerHTML = `
-
-                    <p class="preview-notice">
-                        Preview mode · Sample listings only
-                    </p>
-
-                    <h2 class="section-title">
-                        ${config.section}
-                    </h2>
-
-                    <div id="listingContainer">
-
-                        ${generateCards(pageItems)}
-
-                    </div>
-                `;
-
-
-                /* SEARCH AND FILTER */
-
-                const searchInput =
-                    document.getElementById("searchInput");
-
-                const categoryFilter =
-                    document.getElementById("categoryFilter");
-
-                const listingContainer =
-                    document.getElementById("listingContainer");
-
-
-                function updateListings() {
-
-                    const search =
-                        searchInput.value.toLowerCase();
-
-                    const category =
-                        categoryFilter.value;
-
-                    const filteredItems =
-                        pageItems.filter(item => {
-
-                            const searchableText =
-
-                                `${item.name}
-                                 ${item.category}
-                                 ${item.location}`
-
-                                .toLowerCase();
-
-                            const matchesSearch =
-                                searchableText.includes(search);
-
-                            const matchesCategory =
-                                category === "" ||
-                                item.category === category;
-
-                            return matchesSearch &&
-                                   matchesCategory;
-
-                        });
-
-                    listingContainer.innerHTML =
-                        generateCards(filteredItems);
-
-                }
-
-                searchInput.addEventListener(
-                    "input",
-                    updateListings
-                );
-
-                categoryFilter.addEventListener(
-                    "change",
-                    updateListings
-                );
-
-            }
-
-
-            /* ACTION BUTTON */
-
-            document.getElementById("actionButton").onclick =
-                function () {
-
-                    showPopup(
-
-                        config.button,
-
-                        "This feature is not connected yet. " +
-                        "Findell is currently running in preview mode."
-
-                    );
-
-                };
-
+        <span class="badge ${item.page === "lost" ? "lost" : item.page === "found" ? "found" : ""}">${escapeHTML(item.category)}</span>
+        <p class="detail-description">${escapeHTML(item.description)}</p>
+        <p class="detail-description"><strong>Location:</strong> ${escapeHTML(item.location)}</p>
+        <p class="detail-description"><strong>Date:</strong> ${escapeHTML(item.date || "Not specified")}</p>
+        <p class="detail-description"><strong>Posted by:</strong> ${escapeHTML(item.owner || "Student")}</p>
+
+        ${
+          item.page === "marketplace"
+            ? `<h2 style="color:#0f766e;margin-top:8px">₹${Number(item.price || 0).toLocaleString("en-IN")}</h2>`
+            : ""
         }
 
+        <div class="modal-actions">
+          <button type="button" class="primary-btn" onclick="startChatForItem('${escapeHTML(item.id)}')">
+            ${chatSvg}
+            <span>Chat with ${escapeHTML(item.owner || "Poster")}</span>
+          </button>
+          ${
+            item.owner === profile.name
+              ? `<button type="button" class="danger-btn" onclick="deleteItem('${escapeHTML(item.id)}')">Delete</button>`
+              : ""
+          }
+        </div>
+      `;
 
-        /* SIDEBAR NAVIGATION */
+      openModal();
+    }
 
-        document.querySelectorAll(".nav-button")
-            .forEach(button => {
+    function deleteItem(id) {
+      items = items.filter((entry) => String(entry.id) !== String(id));
+      localStorage.setItem("findell_items_v3", JSON.stringify(items));
+      closeModal();
+      renderPage();
+      showToast("Listing removed.");
+    }
 
-                button.addEventListener("click", () => {
+    function renderProfile() {
+      const myItems = items.filter((i) => i.owner === profile.name);
+      document.getElementById("content").innerHTML = `
+        <div class="profile-layout">
+          <div class="profile-card">
+            <div class="avatar">${escapeHTML(profile.name.charAt(0).toUpperCase())}</div>
+            <h2>${escapeHTML(profile.name)}</h2>
+            <p>Findell student account</p>
 
-                    loadPage(button.dataset.page);
+            <div class="profile-info">
+              <small>Email</small>
+              ${escapeHTML(profile.email)}
+            </div>
+            <div class="profile-info">
+              <small>Department</small>
+              ${escapeHTML(profile.department)}
+            </div>
+            <div class="profile-info">
+              <small>Your posted listings</small>
+              ${myItems.length}
+            </div>
 
-                    window.scrollTo(0, 0);
+            <br />
+            <button class="primary-btn" style="width:100%" onclick="editProfile()">Edit profile</button>
+          </div>
 
-                });
+          <div class="my-listings-box">
+            <div class="section-header">
+              <h3>My Listings</h3>
+              <span>${myItems.length} ${myItems.length === 1 ? "item" : "items"}</span>
+            </div>
+            <div class="grid">
+              ${
+                myItems.length
+                  ? myItems.map((item) => createCardHTML(item)).join("")
+                  : `<div class="empty-state" style="padding:36px 20px">
+                      <h4>No listings posted by you</h4>
+                      <p style="margin-bottom:0">Items you publish in Marketplace, Items Found, or Lost Items will appear here.</p>
+                    </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
 
-            });
+    function editProfile() {
+      document.getElementById("modalTitle").textContent = "Edit profile";
+      document.getElementById("modalContent").innerHTML = `
+        <form id="profileForm">
+          <div class="form-group">
+            <label>Username / Full name</label>
+            <input name="name" value="${escapeHTML(profile.name)}" required />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" value="${profile.email === "Not connected" ? "" : escapeHTML(profile.email)}" placeholder="College email" />
+          </div>
+          <div class="form-group">
+            <label>Department</label>
+            <input name="department" value="${profile.department === "Not specified" ? "" : escapeHTML(profile.department)}" placeholder="e.g. Computer Science" />
+          </div>
+          <button class="primary-btn" type="submit">Save changes</button>
+        </form>
+      `;
 
+      document.getElementById("profileForm").onsubmit = saveProfile;
+      openModal();
+    }
 
-        /* ITEM DETAILS */
+    function saveProfile(event) {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      profile = {
+        name: data.get("name").trim(),
+        email: data.get("email").trim() || "Not connected",
+        department: data.get("department").trim() || "Not specified"
+      };
+      localStorage.setItem("findell_profile", JSON.stringify(profile));
+      localStorage.setItem("findell_user", profile.name);
+      document.getElementById("userChip").textContent = profile.name;
+      closeModal();
+      renderProfile();
+      showToast("Profile updated!");
+    }
 
-        document.addEventListener("click", event => {
+    function openModal() {
+      document.getElementById("modalOverlay").classList.add("open");
+    }
 
-            const button =
-                event.target.closest("[data-item]");
+    function closeModal() {
+      document.getElementById("modalOverlay").classList.remove("open");
+    }
 
-            if (!button) return;
+    document.getElementById("modalOverlay").addEventListener("click", (e) => {
+      if (e.target.id === "modalOverlay") closeModal();
+    });
 
-            const item =
-                items.find(
-                    item => item.name === button.dataset.item
-                );
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
 
-            showPopup(
+    function logout() {
+      localStorage.removeItem("findell_user");
+      window.location.href = "index.html";
+    }
 
-                item.name,
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+      }, 2800);
+    }
 
-                `${item.description}
-                 Location: ${item.location}.
-                 ${item.price ? "Price: " + item.price : ""}`
-
-            );
-
-        });
-
-
-        /* LOGOUT */
-
-        document.getElementById("logoutButton").onclick =
-            function () {
-
-                showPopup(
-
-                    "Logout",
-
-                    "This is a trial version. No account is currently connected."
-
-                );
-
-            };
-
-
-        /* CLOSE POPUP */
-
-        document.getElementById("closePopup").onclick =
-            function () {
-
-                popup.close();
-
-            };
-
-
-        /* DEFAULT PAGE */
-
-        loadPage("marketplace");
-
-    </script>
-
+    updateChatBadge();
+    changePage("marketplace");
+  </script>
 </body>
 </html>
