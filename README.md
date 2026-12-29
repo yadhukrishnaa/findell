@@ -1,2 +1,2 @@
 # findell
-A college Lost &amp; Found and Reselling Portal for students.
+A college Lost &amp; Found and Reselling portal for students.
