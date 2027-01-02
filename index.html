@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
@@ -228,6 +228,12 @@
       box-shadow: 0 16px 40px rgba(13, 148, 136, 0.42);
     }
 
+    .primary-btn:disabled {
+      opacity: 0.68;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .secondary-btn {
       display: inline-flex;
       align-items: center;
@@ -251,7 +257,7 @@
       box-shadow: 0 10px 25px rgba(13, 148, 136, 0.16);
     }
 
-    /* SECTION 1 : HERO + WHAT WE OFFER */
+    /* SECTION 1 : HERO */
     .hero {
       width: 100%;
       max-width: 1220px;
@@ -1076,7 +1082,7 @@
               <input
                 type="text"
                 id="username"
-                placeholder="Enter your username"
+                placeholder="Enter your username (e.g. yadhu)"
                 autocomplete="username"
                 required
               />
@@ -1089,7 +1095,7 @@
               <input
                 type="password"
                 id="password"
-                placeholder="Enter your password"
+                placeholder="Enter your password (min 6 chars)"
                 autocomplete="current-password"
                 required
               />
@@ -1129,7 +1135,10 @@
   </div>
 
   <script>
-    // MODAL & AUTH MODE SWITCHING
+    const SUPABASE_URL = "https://egtbdfjsilompcernyrp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_9WRRcS7AHEFnCuxkpQUqkA_XGWP6hgx";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     const authModal = document.getElementById("authModal");
     const closeModalBtn = document.getElementById("closeModalBtn");
     const tabLogin = document.getElementById("tabLogin");
@@ -1166,7 +1175,7 @@
         tabLogin.classList.remove("active");
         confirmField.classList.remove("hidden");
         authHeading.textContent = "Create Account.";
-        authSub.textContent = "Choose a username and password for your student account.";
+        authSub.textContent = "Choose a unique username and password for your student account.";
         leftTitle.innerHTML = "Join Your<br />Campus<br />Network.";
         leftDesc.textContent = "Create your student account in seconds to report lost belongings or sell second-hand items.";
         authSubmitBtn.querySelector("span").textContent = "Create Account";
@@ -1209,40 +1218,120 @@
         : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>';
     });
 
-    // FORM SUBMIT -> REDIRECT TO HOME
-    document.getElementById("authForm").addEventListener("submit", (e) => {
+    function showError(msg) {
+      statusMsg.className = "status-msg error";
+      statusMsg.textContent = msg;
+    }
+
+    function showSuccess(msg) {
+      statusMsg.className = "status-msg success";
+      statusMsg.textContent = msg;
+    }
+
+    function setLoading(loading) {
+      authSubmitBtn.disabled = loading;
+      authSubmitBtn.querySelector("span").textContent = loading
+        ? "Please wait..."
+        : authMode === "login"
+        ? "Sign In"
+        : "Create Account";
+    }
+
+    // SUPABASE LOGIN & SIGNUP
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const username = usernameInput.value.trim();
       const password = passwordInput.value;
 
       if (!username || !password) {
-        statusMsg.className = "status-msg error";
-        statusMsg.textContent = "Please enter both your username and password.";
+        showError("Please enter both your username and password.");
+        return;
+      }
+
+      if (!/^[a-zA-Z0-9._]{3,24}$/.test(username)) {
+        showError("Username must be 3–24 characters using only letters, numbers, dots, or underscores.");
+        return;
+      }
+
+      if (password.length < 6) {
+        showError("Password must be at least 6 characters.");
         return;
       }
 
       if (authMode === "signup" && password !== confirmInput.value) {
-        statusMsg.className = "status-msg error";
-        statusMsg.textContent = "Passwords do not match. Please re-enter them.";
+        showError("Passwords do not match. Please re-enter them.");
         return;
       }
 
-      localStorage.setItem("findell_user", username);
-      const savedProfile = JSON.parse(localStorage.getItem("findell_profile") || "null");
-      if (savedProfile) {
-        savedProfile.name = username;
-        localStorage.setItem("findell_profile", JSON.stringify(savedProfile));
+      const internalEmail = `${username.toLowerCase()}@findell.campus`;
+      setLoading(true);
+      statusMsg.className = "status-msg";
+
+      try {
+        if (authMode === "signup") {
+          const { data: existing } = await sb
+            .from("profiles")
+            .select("id")
+            .ilike("username", username)
+            .maybeSingle();
+
+          if (existing) {
+            showError("That username is already taken. Please choose another or log in.");
+            setLoading(false);
+            return;
+          }
+
+          const { data, error } = await sb.auth.signUp({
+            email: internalEmail,
+            password,
+            options: { data: { username } }
+          });
+
+          if (error) {
+            showError(error.message.includes("already") ? "That username is already registered. Try logging in." : error.message);
+            setLoading(false);
+            return;
+          }
+
+          if (data.user) {
+            await sb.from("profiles").upsert({
+              id: data.user.id,
+              username
+            });
+          }
+
+          showSuccess(`Account created for ${username}! Opening Findell...`);
+          setTimeout(() => {
+            window.location.href = "home.html";
+          }, 500);
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({
+            email: internalEmail,
+            password
+          });
+
+          if (error) {
+            showError("Invalid username or password. Make sure you created an account first.");
+            setLoading(false);
+            return;
+          }
+
+          if (data.user) {
+            await sb.from("profiles").upsert({
+              id: data.user.id,
+              username: data.user.user_metadata?.username || username
+            }, { onConflict: "id" });
+          }
+
+          showSuccess(`Welcome back, ${username}! Opening Findell...`);
+          setTimeout(() => {
+            window.location.href = "home.html";
+          }, 500);
+        }
+      } catch (err) {
+        showError("Connection error. Please check your internet and try again.");
+        setLoading(false);
       }
-
-      statusMsg.className = "status-msg success";
-      statusMsg.textContent =
-        authMode === "signup"
-          ? `Account created for ${username}! Opening Findell...`
-          : `Welcome back, ${username}! Opening Findell...`;
-
-      setTimeout(() => {
-        window.location.href = "home.html";
-      }, 600);
     });
 
     // ACTIVE SIDE DOT ON SCROLL
