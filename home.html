@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     :root {
@@ -240,6 +241,12 @@
       box-shadow: 0 12px 28px rgba(13, 148, 136, 0.38);
     }
 
+    .primary-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .secondary-btn {
       display: inline-flex;
       align-items: center;
@@ -430,6 +437,12 @@
       border-color: var(--teal);
       box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12);
       background: #ffffff;
+    }
+
+    input[readonly] {
+      background: #eef6f6;
+      color: var(--muted);
+      cursor: not-allowed;
     }
 
     .search-box input {
@@ -735,13 +748,6 @@
       flex: 1;
     }
 
-    .chat-thread-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-
     .chat-thread-name {
       font-weight: 700;
       font-size: 14px;
@@ -816,6 +822,17 @@
         #fbfefe;
     }
 
+    .chat-hint {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 10px 14px;
+      background: #f0fdfa;
+      border: 1px solid #cceee9;
+      border-radius: 12px;
+      align-self: center;
+    }
+
     .msg-bubble {
       max-width: 72%;
       padding: 12px 16px;
@@ -861,7 +878,7 @@
       padding: 13px 16px;
     }
 
-    /* POLISHED EMPTY STATE */
+    /* EMPTY STATE */
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
@@ -1332,7 +1349,7 @@
       <div class="top-actions">
         <div class="user-chip">
           <span class="user-dot"></span>
-          <span id="userChip">Student</span>
+          <span id="userChip">Loading...</span>
         </div>
         <button class="primary-btn" id="actionBtn" onclick="openForm()">+ Sell an item</button>
       </div>
@@ -1360,8 +1377,18 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const loggedUser = localStorage.getItem("findell_user") || "Student";
-    document.getElementById("userChip").textContent = loggedUser;
+    const SUPABASE_URL = "https://egtbdfjsilompcernyrp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_9WRRcS7AHEFnCuxkpQUqkA_XGWP6hgx";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let profile = { id: "", username: "Student", email: "Not connected", department: "Not specified" };
+    let currentPage = "marketplace";
+    let activeCategory = "All categories";
+    let items = [];
+    let allMessages = [];
+    let pendingThread = null;
+    let activeThreadKey = null;
 
     function getCategoryIcon(category, size = 44) {
       const icons = {
@@ -1428,7 +1455,7 @@
       },
       messages: {
         title: "Messages",
-        subtitle: "Chat directly with sellers, finders, and item owners.",
+        subtitle: "Chat live with sellers, finders, and item owners.",
         action: "Browse listings"
       },
       profile: {
@@ -1436,18 +1463,6 @@
         subtitle: "Manage your student account and posted listings.",
         action: "Edit profile"
       }
-    };
-
-    let currentPage = "marketplace";
-    let activeCategory = "All categories";
-    let items = JSON.parse(localStorage.getItem("findell_items_v3")) || [];
-    let chats = JSON.parse(localStorage.getItem("findell_chats_v1")) || [];
-    let activeChatId = null;
-
-    let profile = JSON.parse(localStorage.getItem("findell_profile")) || {
-      name: loggedUser,
-      email: "Not connected",
-      department: "Not specified"
     };
 
     function escapeHTML(value) {
@@ -1460,10 +1475,126 @@
       }[char]));
     }
 
+    /* INIT & AUTH GUARD */
+    async function initApp() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      currentUser = session.user;
+
+      const { data: prof } = await sb
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (prof) {
+        profile = prof;
+      } else {
+        const fallbackName = currentUser.user_metadata?.username || "Student";
+        profile = { id: currentUser.id, username: fallbackName, email: "Not connected", department: "Not specified" };
+        await sb.from("profiles").upsert({ id: currentUser.id, username: fallbackName });
+      }
+
+      document.getElementById("userChip").textContent = profile.username;
+
+      await Promise.all([loadItems(), loadMessages()]);
+      subscribeToRealtime();
+      changePage("marketplace");
+    }
+
+    async function loadItems() {
+      const { data, error } = await sb
+        .from("items")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!error && data) {
+        items = data;
+      }
+    }
+
+    async function loadMessages() {
+      const { data, error } = await sb
+        .from("messages")
+        .select("*")
+        .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+        .order("created_at", { ascending: true });
+
+      if (!error && data) {
+        allMessages = data;
+        updateChatBadge();
+      }
+    }
+
+    function subscribeToRealtime() {
+      sb.channel("findell-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "items" }, async () => {
+          await loadItems();
+          if (currentPage === "marketplace" || currentPage === "found" || currentPage === "lost") {
+            filterItems();
+          } else if (currentPage === "profile") {
+            renderProfile();
+          }
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
+          const msg = payload.new;
+          if (msg.sender_id !== currentUser.id && msg.receiver_id !== currentUser.id) return;
+          if (allMessages.some((m) => m.id === msg.id)) return;
+
+          allMessages.push(msg);
+          updateChatBadge();
+
+          if (currentPage === "messages") {
+            const draftInput = document.getElementById("chatMessageInput");
+            const savedDraft = draftInput ? draftInput.value : "";
+            renderMessages();
+            const newInput = document.getElementById("chatMessageInput");
+            if (newInput && savedDraft) newInput.value = savedDraft;
+          } else if (msg.sender_id !== currentUser.id) {
+            showToast(`New message from ${msg.sender_username}`);
+          }
+        })
+        .subscribe();
+    }
+
+    function getConversations() {
+      const map = new Map();
+
+      allMessages.forEach((msg) => {
+        const isMe = msg.sender_id === currentUser.id;
+        const peerId = isMe ? msg.receiver_id : msg.sender_id;
+        const peerName = isMe ? msg.receiver_username : msg.sender_username;
+        const key = `${msg.item_id || "general"}::${peerId}`;
+
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            itemId: msg.item_id,
+            itemTitle: msg.item_title,
+            peerId,
+            peerName,
+            messages: []
+          });
+        }
+        map.get(key).messages.push(msg);
+      });
+
+      if (pendingThread && !map.has(pendingThread.key)) {
+        map.set(pendingThread.key, pendingThread);
+      }
+
+      return Array.from(map.values()).reverse();
+    }
+
     function updateChatBadge() {
+      const count = getConversations().length;
       const badge = document.getElementById("chatCountBadge");
-      if (chats.length > 0) {
-        badge.textContent = chats.length;
+      if (count > 0) {
+        badge.textContent = count;
         badge.style.display = "inline-block";
       } else {
         badge.style.display = "none";
@@ -1552,9 +1683,12 @@
     }
 
     function filterItems() {
-      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const searchEl = document.getElementById("searchInput");
+      if (!searchEl) return;
+      const query = searchEl.value.toLowerCase().trim();
+
       const filtered = items.filter((item) => {
-        const searchable = [item.title, item.description, item.category, item.location].join(" ").toLowerCase();
+        const searchable = [item.title, item.description, item.category, item.location, item.owner_username].join(" ").toLowerCase();
         return (
           item.page === currentPage &&
           searchable.includes(query) &&
@@ -1597,16 +1731,17 @@
         : item.page === "found"
         ? "Item Found"
         : "Lost";
+      const isMine = item.user_id === currentUser.id;
 
       return `
         <article class="card" tabindex="0" onclick="showItem('${escapeHTML(item.id)}')" onkeydown="if(event.key==='Enter') showItem('${escapeHTML(item.id)}')">
           <div class="card-image">
-            ${item.image ? `<img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}">` : getCategoryIcon(item.category, 48)}
+            ${item.image_url ? `<img src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}">` : getCategoryIcon(item.category, 48)}
           </div>
           <div class="card-body">
             <div class="card-meta-row">
               <span class="${badgeClass}">${escapeHTML(item.category)}</span>
-              <span class="card-date">${escapeHTML(item.date || "")}</span>
+              <span class="card-date">${escapeHTML(item.item_date || "")}</span>
             </div>
             <div class="card-title">${escapeHTML(item.title)}</div>
             <div class="card-description">${escapeHTML(item.description)}</div>
@@ -1615,13 +1750,13 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                 ${escapeHTML(item.location)}
               </span>
-              <span>By ${escapeHTML(item.owner || "Student")}</span>
+              <span>By ${escapeHTML(item.owner_username || "Student")}</span>
             </div>
             <div class="card-footer">
               <span class="price">${statusLabel}</span>
               <button type="button" class="chat-pill-btn" onclick="event.stopPropagation(); startChatForItem('${escapeHTML(item.id)}')">
                 ${chatSvg}
-                <span>Chat</span>
+                <span>${isMine ? "Inbox" : "Chat"}</span>
               </button>
             </div>
           </div>
@@ -1634,93 +1769,94 @@
       selectCategory("All categories");
     }
 
-    /* DIRECT CHAT FROM ANY PRODUCT / FOUND / LOST ITEM */
+    /* DIRECT CHAT FROM ANY LISTING */
     function startChatForItem(itemId) {
       const item = items.find((entry) => String(entry.id) === String(itemId));
       if (!item) return;
 
       closeModal();
 
-      const peerName = item.owner || "Student";
-      let thread = chats.find((c) => String(c.itemId) === String(item.id));
-
-      if (!thread) {
-        const starterText =
-          item.page === "marketplace"
-            ? `Hi ${peerName}, is "${item.title}" still available?`
-            : item.page === "found"
-            ? `Hi ${peerName}, I think "${item.title}" might belong to me.`
-            : `Hi ${peerName}, I saw your lost report for "${item.title}".`;
-
-        thread = {
-          id: "chat-" + item.id,
-          itemId: item.id,
-          itemTitle: item.title,
-          itemPage: item.page,
-          peerName,
-          messages: [
-            {
-              sender: "system",
-              text: `Started chat about "${item.title}" (${item.location}).`,
-              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-            }
-          ],
-          draftText: starterText
-        };
-        chats.unshift(thread);
-        localStorage.setItem("findell_chats_v1", JSON.stringify(chats));
-        updateChatBadge();
+      if (item.user_id === currentUser.id) {
+        const existing = getConversations().find((c) => String(c.itemId) === String(item.id));
+        if (existing) {
+          activeThreadKey = existing.key;
+          changePage("messages");
+        } else {
+          showToast("This is your own listing. Messages from other students will appear in Messages.");
+        }
+        return;
       }
 
-      activeChatId = thread.id;
+      const key = `${item.id}::${item.user_id}`;
+      const existing = getConversations().find((c) => c.key === key);
+
+      if (!existing) {
+        const starterText =
+          item.page === "marketplace"
+            ? `Hi ${item.owner_username}, is "${item.title}" still available?`
+            : item.page === "found"
+            ? `Hi ${item.owner_username}, I think "${item.title}" might belong to me.`
+            : `Hi ${item.owner_username}, I saw your lost report for "${item.title}".`;
+
+        pendingThread = {
+          key,
+          itemId: item.id,
+          itemTitle: item.title,
+          peerId: item.user_id,
+          peerName: item.owner_username,
+          messages: [],
+          draftText: starterText
+        };
+      }
+
+      activeThreadKey = key;
+      updateChatBadge();
       changePage("messages");
 
-      // Pre-fill suggested starter message for quick 1-click send
       const chatInput = document.getElementById("chatMessageInput");
-      if (chatInput && thread.draftText && thread.messages.length === 1) {
-        chatInput.value = thread.draftText;
+      if (chatInput && pendingThread && pendingThread.key === key) {
+        chatInput.value = pendingThread.draftText;
         chatInput.focus();
       }
     }
 
     function renderMessages() {
       const content = document.getElementById("content");
+      const convos = getConversations();
 
-      if (!chats.length) {
+      if (!convos.length) {
         content.innerHTML = `
           <div class="empty-state">
             <div class="empty-icon">
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
             <h4>No conversations yet</h4>
-            <p>Click the <strong>Chat</strong> button on any Marketplace product, Item Found, or Lost Item to message the user directly.</p>
+            <p>Click the <strong>Chat</strong> button on any Marketplace product, Item Found, or Lost Item to message the user live.</p>
             <button type="button" class="primary-btn" onclick="changePage('marketplace')">Explore Listings</button>
           </div>
         `;
         return;
       }
 
-      if (!activeChatId || !chats.some((c) => c.id === activeChatId)) {
-        activeChatId = chats[0].id;
+      if (!activeThreadKey || !convos.some((c) => c.key === activeThreadKey)) {
+        activeThreadKey = convos[0].key;
       }
 
-      const activeThread = chats.find((c) => c.id === activeChatId);
+      const activeThread = convos.find((c) => c.key === activeThreadKey);
 
       content.innerHTML = `
-        <div class="chat-shell ${activeChatId ? "thread-open" : ""}" id="chatShell">
+        <div class="chat-shell ${activeThreadKey ? "thread-open" : ""}" id="chatShell">
           <aside class="chat-list-pane">
-            <div class="chat-list-header">Conversations (${chats.length})</div>
-            ${chats.map((thread) => {
+            <div class="chat-list-header">Conversations (${convos.length})</div>
+            ${convos.map((thread) => {
               const lastMsg = thread.messages[thread.messages.length - 1];
               return `
-                <div class="chat-thread-item ${thread.id === activeChatId ? "active" : ""}" onclick="selectChat('${escapeHTML(thread.id)}')">
+                <div class="chat-thread-item ${thread.key === activeThreadKey ? "active" : ""}" onclick="selectChat('${escapeHTML(thread.key)}')">
                   <div class="chat-avatar">${escapeHTML(thread.peerName.charAt(0).toUpperCase())}</div>
                   <div class="chat-thread-meta">
-                    <div class="chat-thread-top">
-                      <span class="chat-thread-name">${escapeHTML(thread.peerName)}</span>
-                    </div>
+                    <div class="chat-thread-name">${escapeHTML(thread.peerName)}</div>
                     <div class="chat-thread-item-title">${escapeHTML(thread.itemTitle)}</div>
-                    <div class="chat-thread-preview">${escapeHTML(lastMsg ? lastMsg.text : "")}</div>
+                    <div class="chat-thread-preview">${escapeHTML(lastMsg ? lastMsg.body : "Send your first message...")}</div>
                   </div>
                 </div>
               `;
@@ -1739,21 +1875,30 @@
                   <div style="font-size:12.5px;color:var(--teal);font-weight:600;">About: ${escapeHTML(activeThread.itemTitle)}</div>
                 </div>
               </div>
-              <button type="button" class="secondary-btn" style="padding:8px 13px;font-size:12.5px;" onclick="showItem('${escapeHTML(activeThread.itemId)}')">View Item</button>
+              ${
+                activeThread.itemId
+                  ? `<button type="button" class="secondary-btn" style="padding:8px 13px;font-size:12.5px;" onclick="showItem('${escapeHTML(activeThread.itemId)}')">View Item</button>`
+                  : ""
+              }
             </div>
 
             <div class="chat-messages" id="chatMessagesBox">
-              ${activeThread.messages.map((m) => `
-                <div class="msg-bubble ${m.sender === "me" ? "me" : "them"}">
-                  ${escapeHTML(m.text)}
-                  <span class="msg-time">${escapeHTML(m.time)}</span>
-                </div>
-              `).join("")}
+              <div class="chat-hint">Chatting about "${escapeHTML(activeThread.itemTitle)}"</div>
+              ${activeThread.messages.map((m) => {
+                const timeStr = new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                const isMe = m.sender_id === currentUser.id;
+                return `
+                  <div class="msg-bubble ${isMe ? "me" : "them"}">
+                    ${escapeHTML(m.body)}
+                    <span class="msg-time">${escapeHTML(timeStr)}</span>
+                  </div>
+                `;
+              }).join("")}
             </div>
 
             <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
               <input id="chatMessageInput" type="text" placeholder="Type your message to ${escapeHTML(activeThread.peerName)}..." autocomplete="off" required />
-              <button type="submit" class="primary-btn">
+              <button type="submit" class="primary-btn" id="sendChatBtn">
                 <span>Send</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
               </button>
@@ -1766,32 +1911,56 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function selectChat(threadId) {
-      activeChatId = threadId;
+    function selectChat(key) {
+      activeThreadKey = key;
       renderMessages();
     }
 
-    function sendChatMessage(event) {
+    async function sendChatMessage(event) {
       event.preventDefault();
       const input = document.getElementById("chatMessageInput");
-      const text = input.value.trim();
-      if (!text) return;
+      const sendBtn = document.getElementById("sendChatBtn");
+      const body = input.value.trim();
+      if (!body) return;
 
-      const thread = chats.find((c) => c.id === activeChatId);
+      const thread = getConversations().find((c) => c.key === activeThreadKey);
       if (!thread) return;
 
-      thread.messages.push({
-        sender: "me",
-        text,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      });
-      thread.draftText = "";
+      sendBtn.disabled = true;
 
-      localStorage.setItem("findell_chats_v1", JSON.stringify(chats));
+      const { data, error } = await sb
+        .from("messages")
+        .insert({
+          item_id: thread.itemId,
+          item_title: thread.itemTitle,
+          sender_id: currentUser.id,
+          sender_username: profile.username,
+          receiver_id: thread.peerId,
+          receiver_username: thread.peerName,
+          body
+        })
+        .select()
+        .single();
+
+      if (error) {
+        showToast("Could not send message. Please try again.");
+        sendBtn.disabled = false;
+        return;
+      }
+
+      if (data && !allMessages.some((m) => m.id === data.id)) {
+        allMessages.push(data);
+      }
+      if (pendingThread && pendingThread.key === thread.key) {
+        pendingThread = null;
+      }
+
+      updateChatBadge();
       renderMessages();
       document.getElementById("chatMessageInput").focus();
     }
 
+    /* CREATE & UPLOAD LISTING TO SUPABASE */
     function openForm() {
       if (currentPage === "profile") {
         editProfile();
@@ -1859,7 +2028,7 @@
             </div>
           </div>
 
-          <button class="primary-btn" type="submit">Publish listing</button>
+          <button class="primary-btn" type="submit" id="publishBtn">Publish listing</button>
         </form>
       `;
 
@@ -1867,9 +2036,9 @@
       const previewWrap = document.getElementById("previewWrap");
       const previewImg = document.getElementById("uploadPreview");
 
-      fileInput.addEventListener("change", async () => {
+      fileInput.addEventListener("change", () => {
         if (fileInput.files[0]) {
-          previewImg.src = await compressImage(fileInput.files[0]);
+          previewImg.src = URL.createObjectURL(fileInput.files[0]);
           previewWrap.style.display = "block";
         }
       });
@@ -1884,7 +2053,7 @@
       openModal();
     }
 
-    function compressImage(file) {
+    function compressImageToBlob(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -1892,7 +2061,7 @@
           const img = new Image();
           img.onerror = reject;
           img.onload = () => {
-            const maxDim = 800;
+            const maxDim = 900;
             let width = img.width;
             let height = img.height;
             if (width > maxDim || height > maxDim) {
@@ -1908,7 +2077,7 @@
             canvas.width = width;
             canvas.height = height;
             canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
+            canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.8);
           };
           img.src = reader.result;
         };
@@ -1919,37 +2088,61 @@
     async function saveItem(event) {
       event.preventDefault();
       const form = event.target;
+      const publishBtn = document.getElementById("publishBtn");
       const data = new FormData(form);
-      let image = "";
 
+      publishBtn.disabled = true;
+      publishBtn.textContent = "Publishing...";
+
+      let imageUrl = "";
       const file = form.elements.image.files[0];
+
       if (file) {
-        image = await compressImage(file);
+        try {
+          const blob = await compressImageToBlob(file);
+          const filePath = `${currentUser.id}/${Date.now()}.jpg`;
+          const { error: uploadErr } = await sb.storage
+            .from("item-images")
+            .upload(filePath, blob, { contentType: "image/jpeg" });
+
+          if (uploadErr) {
+            showToast("Photo upload failed: " + uploadErr.message);
+            publishBtn.disabled = false;
+            publishBtn.textContent = "Publish listing";
+            return;
+          }
+
+          const { data: urlData } = sb.storage.from("item-images").getPublicUrl(filePath);
+          imageUrl = urlData.publicUrl;
+        } catch (err) {
+          showToast("Could not process that image.");
+          publishBtn.disabled = false;
+          publishBtn.textContent = "Publish listing";
+          return;
+        }
       }
 
-      const item = {
-        id: Date.now(),
+      const { error } = await sb.from("items").insert({
+        user_id: currentUser.id,
+        owner_username: profile.username,
         page: currentPage,
         title: data.get("title").trim(),
         category: data.get("category"),
         description: data.get("description").trim(),
         location: data.get("location").trim(),
-        date: data.get("date"),
+        item_date: data.get("date"),
         price: Number(data.get("price") || 0),
-        owner: profile.name,
-        image
-      };
+        image_url: imageUrl
+      });
 
-      items.unshift(item);
-
-      try {
-        localStorage.setItem("findell_items_v3", JSON.stringify(items));
-      } catch (err) {
-        items.shift();
-        showToast("Browser storage is full. Connect Supabase next for cloud photo storage.");
+      if (error) {
+        showToast("Failed to publish: " + error.message);
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Publish listing";
         return;
       }
 
+      await loadItems();
       closeModal();
       renderPage();
       showToast("Listing published!");
@@ -1962,19 +2155,20 @@
         return;
       }
 
+      const isMine = item.user_id === currentUser.id;
       document.getElementById("modalTitle").textContent = item.title;
       document.getElementById("modalContent").innerHTML = `
         ${
-          item.image
-            ? `<img class="preview-image" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}">`
+          item.image_url
+            ? `<img class="preview-image" src="${escapeHTML(item.image_url)}" alt="${escapeHTML(item.title)}">`
             : `<div class="card-image" style="border-radius:16px;margin-bottom:18px">${getCategoryIcon(item.category, 56)}</div>`
         }
 
         <span class="badge ${item.page === "lost" ? "lost" : item.page === "found" ? "found" : ""}">${escapeHTML(item.category)}</span>
         <p class="detail-description">${escapeHTML(item.description)}</p>
         <p class="detail-description"><strong>Location:</strong> ${escapeHTML(item.location)}</p>
-        <p class="detail-description"><strong>Date:</strong> ${escapeHTML(item.date || "Not specified")}</p>
-        <p class="detail-description"><strong>Posted by:</strong> ${escapeHTML(item.owner || "Student")}</p>
+        <p class="detail-description"><strong>Date:</strong> ${escapeHTML(item.item_date || "Not specified")}</p>
+        <p class="detail-description"><strong>Posted by:</strong> ${escapeHTML(item.owner_username || "Student")}</p>
 
         ${
           item.page === "marketplace"
@@ -1983,14 +2177,14 @@
         }
 
         <div class="modal-actions">
-          <button type="button" class="primary-btn" onclick="startChatForItem('${escapeHTML(item.id)}')">
-            ${chatSvg}
-            <span>Chat with ${escapeHTML(item.owner || "Poster")}</span>
-          </button>
           ${
-            item.owner === profile.name
-              ? `<button type="button" class="danger-btn" onclick="deleteItem('${escapeHTML(item.id)}')">Delete</button>`
-              : ""
+            isMine
+              ? `<button type="button" class="danger-btn" onclick="deleteItem('${escapeHTML(item.id)}')">Delete</button>
+                 <button type="button" class="primary-btn" onclick="closeModal()">Close</button>`
+              : `<button type="button" class="primary-btn" onclick="startChatForItem('${escapeHTML(item.id)}')">
+                   ${chatSvg}
+                   <span>Chat with ${escapeHTML(item.owner_username || "Poster")}</span>
+                 </button>`
           }
         </div>
       `;
@@ -1998,30 +2192,34 @@
       openModal();
     }
 
-    function deleteItem(id) {
-      items = items.filter((entry) => String(entry.id) !== String(id));
-      localStorage.setItem("findell_items_v3", JSON.stringify(items));
+    async function deleteItem(id) {
+      const { error } = await sb.from("items").delete().eq("id", id);
+      if (error) {
+        showToast("Could not delete listing.");
+        return;
+      }
+      await loadItems();
       closeModal();
       renderPage();
       showToast("Listing removed.");
     }
 
     function renderProfile() {
-      const myItems = items.filter((i) => i.owner === profile.name);
+      const myItems = items.filter((i) => i.user_id === currentUser.id);
       document.getElementById("content").innerHTML = `
         <div class="profile-layout">
           <div class="profile-card">
-            <div class="avatar">${escapeHTML(profile.name.charAt(0).toUpperCase())}</div>
-            <h2>${escapeHTML(profile.name)}</h2>
-            <p>Findell student account</p>
+            <div class="avatar">${escapeHTML(profile.username.charAt(0).toUpperCase())}</div>
+            <h2>${escapeHTML(profile.username)}</h2>
+            <p>Findell verified student account</p>
 
             <div class="profile-info">
               <small>Email</small>
-              ${escapeHTML(profile.email)}
+              ${escapeHTML(profile.email || "Not connected")}
             </div>
             <div class="profile-info">
               <small>Department</small>
-              ${escapeHTML(profile.department)}
+              ${escapeHTML(profile.department || "Not specified")}
             </div>
             <div class="profile-info">
               <small>Your posted listings</small>
@@ -2057,18 +2255,18 @@
       document.getElementById("modalContent").innerHTML = `
         <form id="profileForm">
           <div class="form-group">
-            <label>Username / Full name</label>
-            <input name="name" value="${escapeHTML(profile.name)}" required />
+            <label>Username (Login ID)</label>
+            <input value="${escapeHTML(profile.username)}" readonly />
           </div>
           <div class="form-group">
-            <label>Email</label>
-            <input type="email" name="email" value="${profile.email === "Not connected" ? "" : escapeHTML(profile.email)}" placeholder="College email" />
+            <label>College Email</label>
+            <input type="email" name="email" value="${!profile.email || profile.email === "Not connected" ? "" : escapeHTML(profile.email)}" placeholder="College email" />
           </div>
           <div class="form-group">
             <label>Department</label>
-            <input name="department" value="${profile.department === "Not specified" ? "" : escapeHTML(profile.department)}" placeholder="e.g. Computer Science" />
+            <input name="department" value="${!profile.department || profile.department === "Not specified" ? "" : escapeHTML(profile.department)}" placeholder="e.g. Computer Science" />
           </div>
-          <button class="primary-btn" type="submit">Save changes</button>
+          <button class="primary-btn" type="submit" id="saveProfBtn">Save changes</button>
         </form>
       `;
 
@@ -2076,17 +2274,30 @@
       openModal();
     }
 
-    function saveProfile(event) {
+    async function saveProfile(event) {
       event.preventDefault();
+      const saveBtn = document.getElementById("saveProfBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+
       const data = new FormData(event.target);
-      profile = {
-        name: data.get("name").trim(),
-        email: data.get("email").trim() || "Not connected",
-        department: data.get("department").trim() || "Not specified"
-      };
-      localStorage.setItem("findell_profile", JSON.stringify(profile));
-      localStorage.setItem("findell_user", profile.name);
-      document.getElementById("userChip").textContent = profile.name;
+      const email = data.get("email").trim() || "Not connected";
+      const department = data.get("department").trim() || "Not specified";
+
+      const { error } = await sb
+        .from("profiles")
+        .update({ email, department })
+        .eq("id", currentUser.id);
+
+      if (error) {
+        showToast("Could not update profile.");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save changes";
+        return;
+      }
+
+      profile.email = email;
+      profile.department = department;
       closeModal();
       renderProfile();
       showToast("Profile updated!");
@@ -2108,8 +2319,8 @@
       if (e.key === "Escape") closeModal();
     });
 
-    function logout() {
-      localStorage.removeItem("findell_user");
+    async function logout() {
+      await sb.auth.signOut();
       window.location.href = "index.html";
     }
 
@@ -2121,11 +2332,10 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.style.display = "none";
-      }, 2800);
+      }, 3000);
     }
 
-    updateChatBadge();
-    changePage("marketplace");
+    initApp();
   </script>
 </body>
 </html>
